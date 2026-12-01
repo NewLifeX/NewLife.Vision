@@ -17,8 +17,6 @@
     <LangVersion>latest</LangVersion>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>..\Doc\newlife.snk</AssemblyOriginatorKeyFile>
-    <!-- NewLife.Imaging 目前只发布测试版；正式版发布后升级版本号并删除本抑制 -->
-    <NoWarn>$(NoWarn);NU5104</NoWarn>
   </PropertyGroup>
 
   <!-- net8+ 对齐 NewLife.Core 策略：启用 AOT/裁剪分析器 -->
@@ -34,8 +32,9 @@
     <PackageIcon>leaf.png</PackageIcon>
     <RepositoryUrl>https://github.com/NewLifeX/NewLife.Vision</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>视觉;Vision;图像;Imaging;OCR;文字识别;条码;Barcode;检测;人脸;新生命团队;NewLife;$(AssemblyName)</PackageTags>
+    <PackageTags>视觉;Vision;图像;Imaging;OCR;文字识别;条码;Barcode;检测;ONNX;YOLO;人脸;新生命团队;NewLife;$(AssemblyName)</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReleaseNotes>首个正式版本，把像素变成结构化结果的纯托管视觉库；内置纯托管条码解码（Code128/Code39/Code93/EAN-13/EAN-8/UPC-A/QR）与模板文字识别，无需模型文件；提供 OCR/条码/检测管线与灰度、二值、倾斜及透视矫正预处理；新增 YOLO 目标检测、自研 ONNX 推理、人脸检测与比对；新增模板匹配、特征配准、图像指纹与轮廓几何测量；新增图像质量评估与相机标定；支持 netstandard2.0/2.1、net461 与 net8.0/net10.0/net11.0</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
@@ -44,13 +43,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.402">
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.100">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="NewLife.Core" Version="12.1.2026.1201" />
-    <!-- NewLife.Imaging 目前只发布测试版；正式版发布后升级版本号并删除 NU5104 抑制 -->
-    <PackageReference Include="NewLife.Imaging" Version="1.0.2026.1129-beta1549" />
+    <PackageReference Include="NewLife.Imaging" Version="1.0.2026.1201" />
   </ItemGroup>
 
   <ItemGroup>
