@@ -1,0 +1,39 @@
+name: test
+
+# 单元测试：push / pull_request / 手动触发。
+# 矩阵覆盖 ubuntu-latest 与 windows-latest；同时安装 8.x / 10.x / 11.x SDK 以完成多目标框架构建，
+# 测试本身固定跑 net10.0。
+on:
+  push:
+    branches: [ '*' ]
+  pull_request:
+    branches: [ '*' ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build-test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup dotNET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.x
+          10.x
+          11.x
+    - name: Build
+      run: dotnet build -c Release --nologo
+    - name: Test
+      run: dotnet test -c Release --no-build --nologo --blame-hang-timeout 15m

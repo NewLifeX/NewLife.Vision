@@ -1,0 +1,153 @@
+name: publish
+
+# 正式发版：推送 v 前缀标签（如 v1.0.2026.1128）触发。
+# 一次完成：打包全部包 → 推送 GitHub Packages 与 NuGet.org → 创建 GitHub Release。
+# 手工触发（workflow_dispatch）只发包，不创建 Release。
+on:
+  push:
+    tags: [ v* ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+jobs:
+  build-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup dotNET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.x
+          10.x
+          11.x
+    - name: Verify tag matches VersionPrefix
+      if: startsWith(github.ref, 'refs/tags/')
+      run: |
+        tag="${GITHUB_REF_NAME#v}"
+        prefix=$(sed -n 's:.*<VersionPrefix>\(.*\)</VersionPrefix>.*:\1:p' NewLife.Vision/NewLife.Vision.csproj | head -1)
+        echo "tag=$tag VersionPrefix=$prefix"
+        case "$tag" in
+          "$prefix".*) echo "版本一致" ;;
+          *) echo "::error::标签 $tag 与 csproj VersionPrefix $prefix 不一致"; exit 1 ;;
+        esac
+    - name: Get Version
+      run: echo "VERSION=$(date '+%Y.%m%d')" >> "$GITHUB_ENV"
+    - name: Pack all packages
+      run: |
+        set -euo pipefail
+        for project in \
+          NewLife.Vision \
+        do
+          echo "===== pack $project ====="
+          dotnet pack "$project/$project.csproj" --version-suffix "$VERSION" -c Release -o out
+        done
+        ls -l out
+    - name: Package consumer smoke
+      # 从本地 out 装包并跑一次 QR 往返，验证依赖关系与包内容；失败即不发包
+      shell: bash
+      run: |
+        set -euo pipefail
+        pkg=$(basename "$(ls out/NewLife.Vision.1.0.*.nupkg | grep -v -E 'Ocr|Barcode|Video' | head -1)" .nupkg)
+        ver="${pkg#NewLife.Vision.}"
+        echo "本地包版本 = $ver"
+        rm -rf "$RUNNER_TEMP/consumer" && mkdir -p "$RUNNER_TEMP/consumer"
+        cd "$RUNNER_TEMP/consumer"
+        dotnet new console -o app >/dev/null
+        cd app
+        cat > NuGet.config <<EOF
+        <?xml version="1.0" encoding="utf-8"?>
+        <configuration>
+          <packageSources>
+            <clear />
+            <add key="local" value="$GITHUB_WORKSPACE/out" />
+            <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+          </packageSources>
+        </configuration>
+        EOF
+        dotnet add package NewLife.Vision --version "$ver" >/dev/null
+        cat > Program.cs <<'CS'
+        using NewLife.Imaging.Codecs;
+        using NewLife.Vision;
+        using NewLife.Vision.Barcode;
+
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAAAAACupDjxAAABwElEQVR4nO2b247DIAxESbX//8v0rUjIEJMlMrbPPDVqylpHMzK3vWo5W59yuCgQgtbCgxC0Fh6EoLXwIASthQchaC08CEFrHe/Bv8l31/3P6++99ql9sTSKV4IUmDokcwNfo6QU4VExileCFBie4G1IJCtLlh92kqVRHBKkwPAEdSGZq3WNYScJTJACwxPcEZK9qfBGkALDE9SFpG6JSw1JkALDE7wNiWJzarjPtbTF5ZUgBaYOycPJ06P1uV+CFBie4O05Sedx6UxEcWwivTf8G74IUmB4grpOIllZSk/3ONwHXljlH0+QAsMTvJ7MhuYdYr4cUZyn+CJIgalDonX7+nF6DUSQAsMT1HUSxV7VfPYlzdx07eR4ghQYnuCj6VY/xu+TIkeKgPkiSIHhCe64BVyUC/zVfPggSIHhCb5wC3jYWIZzLjpJag+muAW81D/ao24f+HiCFBie4I4LjlIgupvB7XSk+xmd5HUd78E8t4AVwZEW7nSS13W8B/PcAh7eYZGG6hoLa5LUHkxxC1ibD+ll/n33dR3vwRTnJLkJUiAErYUHIWgtPAhBa+FBCFoLD0LQWngQgtbCg+Wf+gLhLlhTuxvuQwAAAABJRU5ErkJggg==");
+        var image = ImageCodecs.Decode(png).ToVisionImage();
+        var results = new BarcodePipeline(new ManagedBarcodeReader()).Read(image);
+        if (results.Count == 0 || results[0].Text != "smoke") Environment.Exit(1);
+        Console.WriteLine($"消费冒烟通过：{results[0].Format} {results[0].Text}");
+        CS
+        dotnet run -c Release --nologo
+    - name: Publish to GitHub Packages
+      id: ghpackages
+      continue-on-error: true
+      run: |
+        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://nuget.pkg.github.com/NewLifeX/index.json --api-key ${{ github.token }}
+    - name: NuGet login (OIDC)
+      id: nuget-login
+      continue-on-error: true
+      uses: NuGet/login@v1
+      with:
+        user: BigStone
+    - name: Publish to NuGet.org
+      id: nuget
+      run: |
+        dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.nugetKey }}
+    - name: Create GitHub Release
+      id: release
+      if: startsWith(github.ref, 'refs/tags/')
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        tag="$GITHUB_REF_NAME"
+        repo="$GITHUB_REPOSITORY"
+
+        if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+          echo "Release $tag 已存在，跳过"
+          exit 0
+        fi
+
+        version="${tag#v}"
+        notes="$RUNNER_TEMP/release-notes.md"
+        awk -v pat="## v${version}" '
+          index($0, pat) == 1 { hit = 1; print; next }
+          hit && /^## / { exit }
+          hit { print }
+        ' Doc/ChangeLog.md > "$notes"
+
+        args=(release create "$tag" --repo "$repo" --title "$tag" --verify-tag)
+        if [ -s "$notes" ]; then
+          args+=(--notes-file "$notes")
+          echo "发布说明取自 Doc/ChangeLog.md 的 $version 段落"
+        else
+          args+=(--generate-notes)
+          echo "Doc/ChangeLog.md 未找到 $version 段落，改用自动生成说明"
+        fi
+
+        shopt -s nullglob
+        assets=(out/*.nupkg out/*.snupkg)
+        args+=("${assets[@]}")
+
+        gh "${args[@]}"
+        echo "已创建 Release $tag，附加资产 ${#assets[@]} 个"
+    - name: Publish Summary
+      if: always()
+      run: |
+        {
+          echo '### 发布结果'
+          echo ''
+          echo '| 渠道 | 结果 |'
+          echo '| --- | --- |'
+          echo "| GitHub Packages | ${{ steps.ghpackages.outcome }} |"
+          echo "| NuGet.org | ${{ steps.nuget.outcome }} |"
+          echo "| GitHub Release | ${{ steps.release.outcome }} |"
+          echo ''
+          echo '> GitHub Release 仅 tag 推送时创建；手工触发只发包。'
+        } >> "$GITHUB_STEP_SUMMARY"
