@@ -52,9 +52,7 @@ jobs:
     - name: Pack all packages
       run: |
         set -euo pipefail
-        for project in \
-          NewLife.Vision \
-        do
+        for project in NewLife.Vision; do
           echo "===== pack $project ====="
           dotnet pack "$project/$project.csproj" --version-suffix "$VERSION" -c Release -o out
         done
@@ -71,28 +69,26 @@ jobs:
         cd "$RUNNER_TEMP/consumer"
         dotnet new console -o app >/dev/null
         cd app
-        cat > NuGet.config <<EOF
-        <?xml version="1.0" encoding="utf-8"?>
-        <configuration>
-          <packageSources>
-            <clear />
-            <add key="local" value="$GITHUB_WORKSPACE/out" />
-            <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-          </packageSources>
-        </configuration>
-        EOF
+        printf '%s\n' \
+          '<?xml version="1.0" encoding="utf-8"?>' \
+          '<configuration>' \
+          '  <packageSources>' \
+          '    <clear />' \
+          "    <add key=\"local\" value=\"$GITHUB_WORKSPACE/out\" />" \
+          '    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />' \
+          '  </packageSources>' \
+          '</configuration>' > NuGet.config
         dotnet add package NewLife.Vision --version "$ver" >/dev/null
-        cat > Program.cs <<'CS'
-        using NewLife.Imaging.Codecs;
-        using NewLife.Vision;
-        using NewLife.Vision.Barcode;
-
-        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAAAAACupDjxAAABwElEQVR4nO2b247DIAxESbX//8v0rUjIEJMlMrbPPDVqylpHMzK3vWo5W59yuCgQgtbCgxC0Fh6EoLXwIASthQchaC08CEFrHe/Bv8l31/3P6++99ql9sTSKV4IUmDokcwNfo6QU4VExileCFBie4G1IJCtLlh92kqVRHBKkwPAEdSGZq3WNYScJTJACwxPcEZK9qfBGkALDE9SFpG6JSw1JkALDE7wNiWJzarjPtbTF5ZUgBaYOycPJ06P1uV+CFBie4O05Sedx6UxEcWwivTf8G74IUmB4grpOIllZSk/3ONwHXljlH0+QAsMTvJ7MhuYdYr4cUZyn+CJIgalDonX7+nF6DUSQAsMT1HUSxV7VfPYlzdx07eR4ghQYnuCj6VY/xu+TIkeKgPkiSIHhCe64BVyUC/zVfPggSIHhCb5wC3jYWIZzLjpJag+muAW81D/ao24f+HiCFBie4I4LjlIgupvB7XSk+xmd5HUd78E8t4AVwZEW7nSS13W8B/PcAh7eYZGG6hoLa5LUHkxxC1ibD+ll/n33dR3vwRTnJLkJUiAErYUHIWgtPAhBa+FBCFoLD0LQWngQgtbCg+Wf+gLhLlhTuxvuQwAAAABJRU5ErkJggg==");
-        var image = ImageCodecs.Decode(png).ToVisionImage();
-        var results = new BarcodePipeline(new ManagedBarcodeReader()).Read(image);
-        if (results.Count == 0 || results[0].Text != "smoke") Environment.Exit(1);
-        Console.WriteLine($"消费冒烟通过：{results[0].Format} {results[0].Text}");
-        CS
+        printf '%s\n' \
+          'using NewLife.Imaging.Codecs;' \
+          'using NewLife.Vision;' \
+          'using NewLife.Vision.Barcode;' \
+          '' \
+          'var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAAAAACupDjxAAABwElEQVR4nO2b247DIAxESbX//8v0rUjIEJMlMrbPPDVqylpHMzK3vWo5W59yuCgQgtbCgxC0Fh6EoLXwIASthQchaC08CEFrHe/Bv8l31/3P6++99ql9sTSKV4IUmDokcwNfo6QU4VExileCFBie4G1IJCtLlh92kqVRHBKkwPAEdSGZq3WNYScJTJACwxPcEZK9qfBGkALDE9SFpG6JSw1JkALDE7wNiWJzarjPtbTF5ZUgBaYOycPJ06P1uV+CFBie4O05Sedx6UxEcWwivTf8G74IUmB4grpOIllZSk/3ONwHXljlH0+QAsMTvJ7MhuYdYr4cUZyn+CJIgalDonX7+nF6DUSQAsMT1HUSxV7VfPYlzdx07eR4ghQYnuCj6VY/xu+TIkeKgPkiSIHhCe64BVyUC/zVfPggSIHhCb5wC3jYWIZzLjpJag+muAW81D/ao24f+HiCFBie4I4LjlIgupvB7XSk+xmd5HUd78E8t4AVwZEW7nSS13W8B/PcAh7eYZGG6hoLa5LUHkxxC1ibD+ll/n33dR3vwRTnJLkJUiAErYUHIWgtPAhBa+FBCFoLD0LQWngQgtbCg+Wf+gLhLlhTuxvuQwAAAABJRU5ErkJggg==");' \
+          'var image = ImageCodecs.Decode(png).ToVisionImage();' \
+          'var results = new BarcodePipeline(new ManagedBarcodeReader()).Read(image);' \
+          'if (results.Count == 0 || results[0].Text != "smoke") Environment.Exit(1);' \
+          'Console.WriteLine($"消费冒烟通过：{results[0].Format} {results[0].Text}");' > Program.cs
         dotnet run -c Release --nologo
     - name: Publish to GitHub Packages
       id: ghpackages
