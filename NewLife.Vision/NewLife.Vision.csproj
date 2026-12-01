@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;netstandard2.1;net461;net8.0;net10.0;net11.0</TargetFrameworks>
+    <AssemblyTitle>NewLife Vision Library</AssemblyTitle>
+    <Description>Turn pixels into structured results such as text, barcodes, objects and faces, with swappable engines. Built-in pure managed barcode decoding and template text recognition, plus the pixel model, OCR and barcode pipelines, and ImageFrame interop. 把像素变成结构化结果：文字、条码、目标与人脸，引擎可替换；内置纯托管条码解码与模板文字识别，含像素模型、OCR/条码管线与 ImageFrame 互转。</Description>
+    <Company>新生命开发团队</Company>
+    <Copyright>©2002-2026 新生命开发团队</Copyright>
+    <VersionPrefix>1.0</VersionPrefix>
+    <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
+    <Version>$(VersionPrefix).$(VersionSuffix)</Version>
+    <FileVersion>$(Version)</FileVersion>
+    <AssemblyVersion>$(VersionPrefix).*</AssemblyVersion>
+    <Deterministic>false</Deterministic>
+    <OutputPath>..\Bin</OutputPath>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\Doc\newlife.snk</AssemblyOriginatorKeyFile>
+    <!-- NewLife.Imaging 目前只发布测试版；正式版发布后升级版本号并删除本抑制 -->
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
+
+  <!-- net8+ 对齐 NewLife.Core 策略：启用 AOT/裁剪分析器 -->
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>NewLife.Vision</PackageId>
+    <PackageDescription>Turn pixels into structured results such as text, barcodes, objects and faces, with swappable engines. Built-in pure managed barcode decoding and template text recognition, plus the pixel model, OCR and barcode pipelines, and ImageFrame interop. 把像素变成结构化结果：文字、条码、目标与人脸，引擎可替换；内置纯托管条码解码与模板文字识别，含像素模型、OCR/条码管线与 ImageFrame 互转。</PackageDescription>
+    <Authors>$(Company)</Authors>
+    <PackageProjectUrl>https://newlifex.com</PackageProjectUrl>
+    <PackageIcon>leaf.png</PackageIcon>
+    <RepositoryUrl>https://github.com/NewLifeX/NewLife.Vision</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>视觉;Vision;图像;Imaging;OCR;文字识别;条码;Barcode;检测;人脸;新生命团队;NewLife;$(AssemblyName)</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.402">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="NewLife.Core" Version="12.1.2026.1201" />
+    <!-- NewLife.Imaging 目前只发布测试版；正式版发布后升级版本号并删除 NU5104 抑制 -->
+    <PackageReference Include="NewLife.Imaging" Version="1.0.2026.1129-beta1549" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\Doc\leaf.png" Link="leaf.png" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\README.nuget.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+</Project>
