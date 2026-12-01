@@ -9,4 +9,5 @@
     <File Path="README.md" />
   </Folder>
   <Project Path="NewLife.Vision/NewLife.Vision.csproj" />
+  <Project Path="XUnitTest/XUnitTest.csproj" />
 </Solution>
