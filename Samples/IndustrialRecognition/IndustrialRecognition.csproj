@@ -19,6 +19,6 @@
 
   <!-- 采集使用 NewLife.Video；Vision 不依赖 Video，视频帧转换在示例内完成 -->
   <ItemGroup>
-    <PackageReference Include="NewLife.Video" Version="1.3.2026.1024" />
+    <PackageReference Include="NewLife.Video" Version="1.4.2026.1202" />
   </ItemGroup>
 </Project>

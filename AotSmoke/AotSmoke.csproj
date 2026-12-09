@@ -7,6 +7,9 @@
     <AssemblyName>AotSmoke</AssemblyName>
     <RootNamespace>AotSmoke</RootNamespace>
     <IsPackable>false</IsPackable>
+    <!-- 强名组件：核心库已签名，友元访问与冒烟程序集都需签名一致 -->
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\Doc\newlife.snk</AssemblyOriginatorKeyFile>
     <PublishAot>true</PublishAot>
     <!-- 不变全球化：避免 NativeAOT/QEMU 环境下 ICU 依赖，保证最简部署路径可用 -->
     <InvariantGlobalization>true</InvariantGlobalization>

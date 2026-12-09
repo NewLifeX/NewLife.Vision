@@ -125,9 +125,8 @@ internal sealed class OnnxGraph
     private static void ReadAttribute(ProtoReader reader, OnnxNode node)
     {
         var name = "";
-        Int64[] ints = [];
+        var ints = new List<Int64>();
         var floats = new List<Single>();
-        var value = 0L;
         var single = 0f;
         var text = "";
         OnnxTensor tensor = null;
@@ -142,7 +141,7 @@ internal sealed class OnnxGraph
                     single = reader.ReadFloat();
                     break;
                 case 3 when wire == 0:
-                    value = (Int64)reader.ReadVarint();
+                    ints.Add((Int64)reader.ReadVarint());
                     break;
                 case 4 when wire == 2:
                     text = reader.ReadString();
@@ -163,14 +162,12 @@ internal sealed class OnnxGraph
                         break;
                     }
                 case 8 when wire == 0:
-                    ints = [value = (Int64)reader.ReadVarint()];
+                    ints.Add((Int64)reader.ReadVarint());
                     break;
                 case 8 when wire == 2:
                     {
                         var packed = new ProtoReader(reader.ReadBytes());
-                        var list = new List<Int64>();
-                        while (!packed.End) list.Add((Int64)packed.ReadVarint());
-                        ints = list.ToArray();
+                        while (!packed.End) ints.Add((Int64)packed.ReadVarint());
                         break;
                     }
                 default:
@@ -181,8 +178,7 @@ internal sealed class OnnxGraph
 
         if (name.Length == 0) return;
 
-        if (ints.Length > 0) node.Ints[name] = ints;
-        else if (value != 0) node.Ints[name] = [value];
+        if (ints.Count > 0) node.Ints[name] = ints.ToArray();
         else if (floats.Count > 0)
         {
             node.Ints[name] = [];

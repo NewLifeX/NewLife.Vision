@@ -216,6 +216,20 @@ public class OnnxEngineTests
         Assert.Equal([11f, 12f, 13f, 14f, 25f, 26f, 27f, 28f], data);
     }
 
+    [Fact(DisplayName = "packed 整数属性按全部元素解析")]
+    public void ReadsPackedIntegerAttribute()
+    {
+        // kernel_shape 用 proto3 packed 写法编码：外层 tag 0x42 后连续两个 varint，不带元素 tag
+        var model = new Builder()
+            .AddInitializer("W", [1, 1, 2, 2], [1, 1, 1, 1])
+            .AddNode("Conv", ["input", "W"], ["out"], ("kernel_shape", [2L, 2L]))
+            .Build("input", [1, 1, 3, 3], "out");
+
+        var session = OnnxSession.Parse(model);
+        var data = Assert.Single(session.Run([1, 2, 3, 4, 5, 6, 7, 8, 9]));
+        Assert.Equal([12f, 16f, 24f, 28f], data);
+    }
+
     [Fact(DisplayName = "拼接与转置后的形状与数值正确")]
     public void ConcatsAndTransposes()
     {
