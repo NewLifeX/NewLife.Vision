@@ -4,7 +4,7 @@
     <AssemblyTitle>NewLife Vision Library</AssemblyTitle>
     <Description>Turn pixels into structured results such as text, barcodes, objects and faces, with swappable engines. Built-in pure managed barcode decoding and template text recognition, plus the pixel model, OCR and barcode pipelines, and ImageFrame interop. 把像素变成结构化结果：文字、条码、目标与人脸，引擎可替换；内置纯托管条码解码与模板文字识别，含像素模型、OCR/条码管线与 ImageFrame 互转。</Description>
     <Company>新生命开发团队</Company>
-    <Copyright>©2002-2026 新生命开发团队</Copyright>
+    <Copyright>©2002-2027 新生命开发团队</Copyright>
     <VersionPrefix>1.0</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
