@@ -1,5 +1,27 @@
 # NewLife.Vision 更新记录
 
+## v1.0.2027.0101 (2027-01-01)
+
+修复 ONNX 推理中整数属性解析被截断的问题，并把全部直接依赖升级到当前最新正式版。
+
+### Bug 修复
+
+- **ONNX 属性解析**：`packed` 整数属性与重复 `int64` 属性不再被截断为单个元素，真实模型下 `kernel_shape` 不再被误读为 64 而导致卷积越界。
+
+### 依赖更新
+
+- **NewLife.Core**：升级到 12.2.2027.101（当前最新正式版）。
+- **NewLife.Imaging**：升级到 1.1.2027.101（当前最新正式版）。
+- **示例依赖**：`IndustrialRecognition` 的 NewLife.Video 保持 1.4.2026.1202（当前最新正式版）。
+- **构建与测试**：Microsoft.SourceLink.GitHub 11.0.101、Microsoft.NET.Test.Sdk 18.13.0、xunit 2.9.3、xunit.runner.visualstudio 4.0.2 均为当前最新正式版。
+
+### 工程与质量
+
+- **AOT 覆盖扩展**：`AotSmoke` 新增 ONNX 推理、云端识别 JSON、Imaging 编解码与预处理链路覆盖，CI 扩展为 linux-x64/win-x64/osx-arm64 三平台 NativeAOT 发布冒烟。
+- **回归测试**：新增 `packed` 整数属性解析用例，验证卷积输出正确。
+
+---
+
 ## v1.0.2026.1202 (2026-12-02)
 
 首个正式版本：把像素变成结构化结果——文字、条码、目标与人脸，引擎可替换，条码解码与文字识别内置纯托管实现，不需要模型文件。
